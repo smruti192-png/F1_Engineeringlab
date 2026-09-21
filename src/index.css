@@ -1,0 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 89.8%;
+    --card: 0 0% 9%;
+    --card-foreground: 0 0% 89.8%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 89.8%;
+    --primary: 150 100% 50%;
+    --primary-foreground: 0 0% 3.9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 89.8%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 89.8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 150 100% 50%;
+    --chart-1: 150 100% 50%;
+    --chart-2: 217 91% 60%;
+    --chart-3: 0 0% 89.8%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 265 89% 78%;
+    --radius: 0.5rem;
+    --font-heading: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-body: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-display: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sidebar-background: 0 0% 9%;
+    --sidebar-foreground: 0 0% 89.8%;
+    --sidebar-primary: 150 100% 50%;
+    --sidebar-primary-foreground: 0 0% 3.9%;
+    --sidebar-accent: 0 0% 14.9%;
+    --sidebar-accent-foreground: 0 0% 89.8%;
+    --sidebar-border: 0 0% 14.9%;
+    --sidebar-ring: 150 100% 50%;
+  }
+
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 89.8%;
+    --card: 0 0% 9%;
+    --card-foreground: 0 0% 89.8%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 89.8%;
+    --primary: 150 100% 50%;
+    --primary-foreground: 0 0% 3.9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 89.8%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 89.8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 150 100% 50%;
+    --chart-1: 150 100% 50%;
+    --chart-2: 217 91% 60%;
+    --chart-3: 0 0% 89.8%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 265 89% 78%;
+    --sidebar-background: 0 0% 9%;
+    --sidebar-foreground: 0 0% 89.8%;
+    --sidebar-primary: 150 100% 50%;
+    --sidebar-primary-foreground: 0 0% 3.9%;
+    --sidebar-accent: 0 0% 14.9%;
+    --sidebar-accent-foreground: 0 0% 89.8%;
+    --sidebar-border: 0 0% 14.9%;
+    --sidebar-ring: 150 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+  }
+}
