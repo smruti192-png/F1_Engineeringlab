@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot } from 'recharts';
 import { useSelection } from '@/context/SelectionContext';
 import { useLaps, useDrivers, useStints, usePit, useWeather } from '@/hooks/useOpenF1';
@@ -27,14 +27,17 @@ function EmptyState({ msg }) {
 
 export default function OverviewTab() {
   const { year, sessionKey, driverNumber } = useSelection();
+  const [loadSecondary, setLoadSecondary] = useState(false);
   const sessions = useSessions(year);
   const laps = useLaps(sessionKey);
   const drivers = useDrivers(sessionKey);
-  const stints = useStints(sessionKey);
-  const pit = usePit(sessionKey);
-  const weather = useWeather(sessionKey);
-  const positions = usePosition(sessionKey);
-  const raceControl = useRaceControl(sessionKey);
+  const stints = useStints(sessionKey, loadSecondary);
+  const pit = usePit(sessionKey, loadSecondary);
+  const weather = useWeather(sessionKey, loadSecondary);
+  const positions = usePosition(sessionKey, loadSecondary);
+  const raceControl = useRaceControl(sessionKey, loadSecondary);
+
+  useEffect(() => setLoadSecondary(false), [sessionKey]);
 
   const session = useMemo(
     () => (sessions.data || []).find((s) => s.session_key === sessionKey),
@@ -103,6 +106,18 @@ export default function OverviewTab() {
       </div>
 
       <RaceSummaryStats laps={laps.data} />
+
+      {!loadSecondary && !loading && (
+        <Card>
+          <button
+            type="button"
+            onClick={() => setLoadSecondary(true)}
+            className="text-sm text-primary hover:underline"
+          >
+            Load tyre strategy, pit stops, weather and race events
+          </button>
+        </Card>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -175,22 +190,22 @@ export default function OverviewTab() {
             </Card>
 
             {/* Tyre strategy */}
-            <Card title="Tyre Strategy">
+            {loadSecondary && <Card title="Tyre Strategy">
               <TyreStrategy stints={stints.data} driverMap={driverMap} />
-            </Card>
+            </Card>}
           </div>
 
           {/* Pit stops */}
-          <Card title="Pit Stops">
+          {loadSecondary && <Card title="Pit Stops">
             <PitSummary pit={pit.data} driverMap={driverMap} />
-          </Card>
+          </Card>}
 
           {/* Position progression */}
-          <Card title="Position Progression">
+          {loadSecondary && <Card title="Position Progression">
             <PositionProgression positions={positions.data} laps={laps.data} driverMap={driverMap} />
-          </Card>
+          </Card>}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {loadSecondary && <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Speed trap ranking */}
             <Card title="Speed Trap Ranking">
               <SpeedTrapRanking laps={laps.data} driverMap={driverMap} />
@@ -199,7 +214,7 @@ export default function OverviewTab() {
             <Card title="Race Control Events">
               <RaceControlEvents raceControl={raceControl.data} driverMap={driverMap} />
             </Card>
-          </div>
+          </div>}
         </>
       )}
     </div>

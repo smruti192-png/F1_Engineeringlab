@@ -16,6 +16,11 @@ export function SelectionProvider({ children }) {
   // 'lap'  = Individual Lap (detailed telemetry fetched on demand for the chosen lap).
   const [mode, setMode] = useState('race');
 
+  const resetComparison = () => {
+    setDriverNumberB(null);
+    setLapNumberB(null);
+  };
+
   return (
     <SelectionContext.Provider
       value={{
@@ -25,6 +30,7 @@ export function SelectionProvider({ children }) {
         lapNumber, setLapNumber,
         driverNumberB, setDriverNumberB,
         lapNumberB, setLapNumberB,
+        resetComparison,
         mode, setMode,
       }}
     >

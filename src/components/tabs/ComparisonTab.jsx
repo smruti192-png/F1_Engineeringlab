@@ -7,7 +7,7 @@ import {
 } from 'recharts';
 import { useSelection } from '@/context/SelectionContext';
 import { useLaps, useDrivers, useLapTelemetry } from '@/hooks/useOpenF1';
-import { formatLapTime, formatSeconds, formatDelta, driverLabel, mergeSeries, mean } from '@/lib/f1utils';
+import { formatSeconds, formatDelta, driverLabel, mergeSeries, mean } from '@/lib/f1utils';
 import MetricChart from '@/components/charts/MetricChart';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -60,8 +60,9 @@ export default function ComparisonTab() {
   const driverA = (drivers.data || []).find((d) => d.driver_number === driverNumber);
   const driverB = (drivers.data || []).find((d) => d.driver_number === driverNumberB);
 
-  const teleA = useLapTelemetry(sessionKey, driverNumber, lapA);
-  const teleB = useLapTelemetry(sessionKey, driverNumberB, lapB);
+  const comparisonReady = !!lapA && !!lapB;
+  const teleA = useLapTelemetry(sessionKey, driverNumber, lapA, comparisonReady);
+  const teleB = useLapTelemetry(sessionKey, driverNumberB, lapB, comparisonReady);
 
   const readyA = !!lapA && !teleA.isLoading && (teleA.data || []).length > 0;
   const readyB = !!lapB && !teleB.isLoading && (teleB.data || []).length > 0;

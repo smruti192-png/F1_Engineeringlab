@@ -49,6 +49,7 @@ export default function SelectionHeader() {
   const {
     year, setYear, sessionKey, setSessionKey,
     driverNumber, setDriverNumber, lapNumber, setLapNumber,
+    resetComparison,
     mode, setMode,
   } = useSelection();
   const [meetingKey, setMeetingKey] = useState(null);
@@ -94,9 +95,9 @@ export default function SelectionHeader() {
     return list.sort((a, b) => a.lap_number - b.lap_number);
   }, [laps.data, driverNumber]);
 
-  const onYear = (v) => { setYear(Number(v)); setMeetingKey(null); setSessionKey(null); setDriverNumber(null); setLapNumber(null); };
-  const onMeeting = (v) => { setMeetingKey(Number(v)); setSessionKey(null); setDriverNumber(null); setLapNumber(null); };
-  const onSession = (v) => { setSessionKey(Number(v)); setDriverNumber(null); setLapNumber(null); };
+  const onYear = (v) => { setYear(Number(v)); setMeetingKey(null); setSessionKey(null); setDriverNumber(null); setLapNumber(null); resetComparison(); };
+  const onMeeting = (v) => { setMeetingKey(Number(v)); setSessionKey(null); setDriverNumber(null); setLapNumber(null); resetComparison(); };
+  const onSession = (v) => { setSessionKey(Number(v)); setDriverNumber(null); setLapNumber(null); resetComparison(); };
   const onDriver = (v) => { setDriverNumber(Number(v)); setLapNumber(null); };
   const onLap = (v) => setLapNumber(Number(v));
 
