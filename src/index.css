@@ -11,7 +11,8 @@
     --card-foreground: 0 0% 89.8%;
     --popover: 0 0% 9%;
     --popover-foreground: 0 0% 89.8%;
-    --primary: 150 100% 50%;
+    --primary: 1 100% 44.1%;
+    --primary-hover: 2 100% 36.1%;
     --primary-foreground: 0 0% 3.9%;
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 0 0% 89.8%;
@@ -23,7 +24,7 @@
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 14.9%;
     --input: 0 0% 14.9%;
-    --ring: 150 100% 50%;
+    --ring: 1 100% 44.1%;
     --chart-1: 150 100% 50%;
     --chart-2: 217 91% 60%;
     --chart-3: 0 0% 89.8%;
@@ -36,12 +37,12 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --sidebar-background: 0 0% 9%;
     --sidebar-foreground: 0 0% 89.8%;
-    --sidebar-primary: 150 100% 50%;
+    --sidebar-primary: 1 100% 44.1%;
     --sidebar-primary-foreground: 0 0% 3.9%;
     --sidebar-accent: 0 0% 14.9%;
     --sidebar-accent-foreground: 0 0% 89.8%;
     --sidebar-border: 0 0% 14.9%;
-    --sidebar-ring: 150 100% 50%;
+    --sidebar-ring: 1 100% 44.1%;
   }
 
   .dark {
@@ -51,7 +52,8 @@
     --card-foreground: 0 0% 89.8%;
     --popover: 0 0% 9%;
     --popover-foreground: 0 0% 89.8%;
-    --primary: 150 100% 50%;
+    --primary: 1 100% 44.1%;
+    --primary-hover: 2 100% 36.1%;
     --primary-foreground: 0 0% 3.9%;
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 0 0% 89.8%;
@@ -63,7 +65,7 @@
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 14.9%;
     --input: 0 0% 14.9%;
-    --ring: 150 100% 50%;
+    --ring: 1 100% 44.1%;
     --chart-1: 150 100% 50%;
     --chart-2: 217 91% 60%;
     --chart-3: 0 0% 89.8%;
@@ -71,12 +73,12 @@
     --chart-5: 265 89% 78%;
     --sidebar-background: 0 0% 9%;
     --sidebar-foreground: 0 0% 89.8%;
-    --sidebar-primary: 150 100% 50%;
+    --sidebar-primary: 1 100% 44.1%;
     --sidebar-primary-foreground: 0 0% 3.9%;
     --sidebar-accent: 0 0% 14.9%;
     --sidebar-accent-foreground: 0 0% 89.8%;
     --sidebar-border: 0 0% 14.9%;
-    --sidebar-ring: 150 100% 50%;
+    --sidebar-ring: 1 100% 44.1%;
   }
 }
 

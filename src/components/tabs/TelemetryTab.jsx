@@ -4,20 +4,21 @@ import { useLaps, useDrivers, useLapTelemetry } from '@/hooks/useOpenF1';
 import { formatLapTime, formatSeconds, driverLabel, mean, maxVal } from '@/lib/f1utils';
 import MetricChart from '@/components/charts/MetricChart';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Gauge, Timer, Flag, Zap, Radio } from 'lucide-react';
 
-function Stat({ label, value, accent }) {
+function Stat({ label, value, accent, icon: Icon = Gauge }) {
   return (
-    <div className="bg-card border border-border rounded-lg p-3">
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+    <div className="bg-card/90 border border-white/[0.08] rounded-xl p-3 shadow-lg shadow-black/10">
+      <div className="mb-2 flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground"><Icon className="h-3.5 w-3.5 text-primary" />{label}</div>
       <div className={`text-lg font-semibold font-mono ${accent || ''}`}>{value}</div>
     </div>
   );
 }
 
 export default function TelemetryTab() {
-  const { sessionKey, driverNumber, lapNumber } = useSelection();
+  const { meetingKey, sessionKey, driverNumber, lapNumber } = useSelection();
   const laps = useLaps(sessionKey);
-  const drivers = useDrivers(sessionKey);
+  const drivers = useDrivers(sessionKey, meetingKey);
 
   const lap = useMemo(
     () => (laps.data || []).find((l) => l.driver_number === driverNumber && l.lap_number === lapNumber),
@@ -45,7 +46,12 @@ export default function TelemetryTab() {
   }
 
   if (telemetry.isError) {
-    return <div className="text-center text-destructive py-16 text-sm">Failed to load telemetry for this lap.</div>;
+    const restricted = telemetry.error && 'code' in telemetry.error && telemetry.error.code === 'live_session_restricted';
+    return <div className="text-center text-muted-foreground py-16 text-sm">
+      {restricted
+        ? 'OpenF1 has temporarily restricted unauthenticated telemetry while a live session is active.'
+        : 'Telemetry is unavailable for this lap.'}
+    </div>;
   }
 
   const data = telemetry.data || [];
@@ -74,16 +80,16 @@ export default function TelemetryTab() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Stat label="Lap Time" value={formatLapTime(lap?.lap_duration)} accent="text-primary" />
-        <Stat label="Sector 1" value={formatSeconds(lap?.duration_sector_1)} />
-        <Stat label="Sector 2" value={formatSeconds(lap?.duration_sector_2)} />
-        <Stat label="Sector 3" value={formatSeconds(lap?.duration_sector_3)} />
-        <Stat label="Top Speed" value={topSpeed != null ? `${topSpeed} km/h` : '—'} />
+        <Stat label="Lap Time" value={formatLapTime(lap?.lap_duration)} accent="text-primary" icon={Timer} />
+        <Stat label="Sector 1" value={formatSeconds(lap?.duration_sector_1)} icon={Flag} />
+        <Stat label="Sector 2" value={formatSeconds(lap?.duration_sector_2)} icon={Flag} />
+        <Stat label="Sector 3" value={formatSeconds(lap?.duration_sector_3)} icon={Flag} />
+        <Stat label="Top Speed" value={topSpeed != null ? `${topSpeed} km/h` : '—'} icon={Gauge} />
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <Stat label="Avg Speed" value={avgSpeed != null ? `${avgSpeed.toFixed(1)} km/h` : '—'} />
-        <Stat label="Speed Trap" value={lap?.st_speed != null ? `${lap.st_speed} km/h` : '—'} />
-        <Stat label="Gear Changes" value={String(data.filter((d, i) => i > 0 && d.n_gear !== data[i - 1].n_gear && d.n_gear !== 0).length)} />
+        <Stat label="Avg Speed" value={avgSpeed != null ? `${avgSpeed.toFixed(1)} km/h` : '—'} icon={Gauge} />
+        <Stat label="Speed Trap" value={lap?.st_speed != null ? `${lap.st_speed} km/h` : '—'} icon={Zap} />
+        <Stat label="Gear Changes" value={String(data.filter((d, i) => i > 0 && d.n_gear !== data[i - 1].n_gear && d.n_gear !== 0).length)} icon={Radio} />
       </div>
 
       {/* Synchronized telemetry charts */}

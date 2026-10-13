@@ -25,7 +25,7 @@ export default function Home() {
             F1 Engineering Lab is an interactive telemetry analysis platform built on real historical
             Formula 1 data. Explore speed, throttle, braking and strategy — not just the result.
           </p>
-          <Link to="/dashboard" className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg transition-colors">
+          <Link to="/dashboard" className="inline-flex items-center gap-2 bg-primary hover:bg-[hsl(var(--primary-hover))] text-primary-foreground font-semibold px-6 py-3 rounded-lg transition-colors">
             Open Dashboard <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

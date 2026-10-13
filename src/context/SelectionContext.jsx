@@ -7,6 +7,7 @@ const SelectionContext = createContext(null);
 // tab drives B.
 export function SelectionProvider({ children }) {
   const [year, setYear] = useState(2024);
+  const [meetingKey, setMeetingKey] = useState(null);
   const [sessionKey, setSessionKey] = useState(null);
   const [driverNumber, setDriverNumber] = useState(null);
   const [lapNumber, setLapNumber] = useState(null);
@@ -25,6 +26,7 @@ export function SelectionProvider({ children }) {
     <SelectionContext.Provider
       value={{
         year, setYear,
+        meetingKey, setMeetingKey,
         sessionKey, setSessionKey,
         driverNumber, setDriverNumber,
         lapNumber, setLapNumber,

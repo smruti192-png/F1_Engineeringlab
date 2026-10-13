@@ -8,8 +8,95 @@ export function formatLapTime(seconds) {
 }
 
 export function formatSeconds(seconds) {
-  if (seconds == null || isNaN(seconds)) return '—';
-  return `${seconds.toFixed(3)}s`;
+  return formatLapTime(seconds);
+}
+
+export function formatElapsed(seconds) {
+  return formatLapTime(seconds);
+}
+
+export function formatRaceGap(value, position) {
+  if (position === 1 || value == null || value === '') return '--';
+  if (typeof value === 'number' && Number.isFinite(value)) return `+${value.toFixed(3)}`;
+  const text = String(value).trim();
+  if (!text) return '--';
+  if (/lap/i.test(text)) return text.replace(/^\+?\s*/, '+').replace(/LAPS?/i, 'Lap');
+  return text.startsWith('+') ? text : `+${text}`;
+}
+
+// OpenF1 supplies mostly alpha-3 values, plus BRN/KSA. Values returned by this
+// resolver are always standard ISO 3166-1 alpha-2 codes.
+const COUNTRY_TO_ISO_ALPHA2 = Object.freeze({
+  AUSTRALIA: 'AU', AUS: 'AU', AU: 'AU',
+  BAHRAIN: 'BH', BHR: 'BH', BRN: 'BH', BH: 'BH',
+  CHINA: 'CN', CHN: 'CN', CN: 'CN',
+  JAPAN: 'JP', JPN: 'JP', JP: 'JP',
+  UNITEDSTATES: 'US', USA: 'US', US: 'US',
+  CANADA: 'CA', CAN: 'CA', CA: 'CA',
+  MONACO: 'MC', MON: 'MC', MCO: 'MC', MC: 'MC',
+  SPAIN: 'ES', ESP: 'ES', ES: 'ES',
+  AUSTRIA: 'AT', AUT: 'AT', AT: 'AT',
+  UNITEDKINGDOM: 'GB', GREATBRITAIN: 'GB', GBR: 'GB', UK: 'GB', GB: 'GB',
+  BELGIUM: 'BE', BEL: 'BE', BE: 'BE',
+  AZERBAIJAN: 'AZ', AZE: 'AZ', AZ: 'AZ',
+  HUNGARY: 'HU', HUN: 'HU', HU: 'HU',
+  NETHERLANDS: 'NL', NED: 'NL', NL: 'NL',
+  ITALY: 'IT', ITA: 'IT', IT: 'IT',
+  SINGAPORE: 'SG', SGP: 'SG', SG: 'SG',
+  MEXICO: 'MX', MEX: 'MX', MX: 'MX',
+  BRAZIL: 'BR', BRA: 'BR', BR: 'BR',
+  QATAR: 'QA', QAT: 'QA', QA: 'QA',
+  SAUDIARABIA: 'SA', SAU: 'SA', KSA: 'SA', SA: 'SA',
+  UNITEDARABEMIRATES: 'AE', UAE: 'AE', ARE: 'AE', AE: 'AE',
+});
+
+function normalizeCountry(value) {
+  return String(value || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+}
+
+export function countryFlag(country) {
+  const countryName = typeof country === 'object' ? country?.countryName : null;
+  const countryCode = typeof country === 'object' ? country?.countryCode : country;
+  // Prefer the human-readable country name so bad region codes can never win.
+  return COUNTRY_TO_ISO_ALPHA2[normalizeCountry(countryName)]
+    || COUNTRY_TO_ISO_ALPHA2[normalizeCountry(countryCode)]
+    || '';
+}
+
+export function countryFlagUrl(country) {
+  const alpha2 = countryFlag(country).toLowerCase();
+  return alpha2 ? `https://flagcdn.com/${alpha2}.svg` : '';
+}
+
+export function driverResultStatus(result) {
+  if (result?.dsq) return 'DSQ';
+  if (result?.dns) return 'DNS';
+  if (result?.dnf) return 'DNF';
+  return '';
+}
+
+export function raceRound(selectedSession, allSessions = []) {
+  if (selectedSession?.round != null) return Number(selectedSession.round);
+  const races = [...new Map((allSessions || [])
+    .filter((item) => item.session_name === 'Race' || item.session_type === 'Race')
+    .map((item) => [item.meeting_key, item])).values()]
+    .sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
+  const index = races.findIndex((item) => item.meeting_key === selectedSession?.meeting_key);
+  return index >= 0 ? index + 1 : null;
+}
+
+export function lapSignificance(lap, allLaps = []) {
+  if (!lap) return { marker: '—', label: 'Routine' };
+  const timed = allLaps.filter((item) => item.lap_duration != null).map((item) => item.lap_duration);
+  const average = mean(timed);
+  const unusual = average != null && lap.lap_duration != null && lap.lap_duration > average * 1.08;
+  const pit = lap.is_pit_in_lap || lap.is_pit_out_lap;
+  if (pit && unusual) return { marker: '•••', label: 'Major' };
+  if (pit || unusual) return { marker: '••', label: 'Action' };
+  if (lap.duration_sector_1 == null || lap.duration_sector_2 == null || lap.duration_sector_3 == null) {
+    return { marker: '•', label: 'Notable' };
+  }
+  return { marker: '—', label: 'Routine' };
 }
 
 export function formatDelta(seconds) {
@@ -21,6 +108,13 @@ export function formatDelta(seconds) {
 export function driverLabel(driver) {
   if (!driver) return '—';
   return driver.name_acronym || driver.full_name || `#${driver.driver_number}`;
+}
+
+export function driverTeamColor(driver, fallback = 'hsl(var(--muted-foreground))') {
+  const colour = driver?.team_colour;
+  return colour != null && String(colour).trim()
+    ? `#${String(colour).replace(/^#/, '')}`
+    : fallback;
 }
 
 export function driverFullName(driver) {
@@ -103,6 +197,16 @@ export function summarizeRace(laps) {
   return { totalLaps, bestLap, avgLap };
 }
 
+// Qualifying laps with enough timing data to represent a completed flying lap.
+export function qualifyingFlyingLaps(laps) {
+  return (laps || []).filter((lap) => (
+    Number.isFinite(lap.lap_duration)
+    && lap.lap_duration > 0
+    && lap.is_pit_out_lap === false
+    && [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3].every((duration) => Number.isFinite(duration) && duration > 0)
+  ));
+}
+
 // Fastest single sector times across the whole session.
 export function fastestSectors(laps) {
   const list = laps || [];
@@ -125,18 +229,21 @@ export function speedTrapRanking(laps) {
 // Build per-lap position for each driver from position records + laps.
 // Returns { data: [{ lap, [driverNumber]: position, ... }], drivers: [driverNumber] }.
 export function buildPositionProgression(positions, laps) {
-  if (!positions?.length || !laps?.length) return { data: [], drivers: [] };
+  if (!Array.isArray(positions) || !Array.isArray(laps) || !positions.length || !laps.length) return { data: [], drivers: [] };
   const byDriver = new Map();
   for (const p of positions) {
-    if (!byDriver.has(p.driver_number)) byDriver.set(p.driver_number, []);
-    byDriver.get(p.driver_number).push(p);
+    if (!p || p.driver_number == null || !Number.isFinite(Number(p.position)) || !p.date) continue;
+    const driverNumber = Number(p.driver_number);
+    if (!byDriver.has(driverNumber)) byDriver.set(driverNumber, []);
+    byDriver.get(driverNumber).push({ ...p, driver_number: driverNumber, position: Number(p.position) });
   }
+  if (!byDriver.size) return { data: [], drivers: [] };
   byDriver.forEach((arr) => arr.sort((a, b) => new Date(a.date) - new Date(b.date)));
 
   const lapsByNumber = new Map();
   let maxLap = 0;
   for (const l of laps) {
-    if (l.lap_number == null) continue;
+    if (!l || l.lap_number == null || !l.date_start) continue;
     if (!lapsByNumber.has(l.lap_number)) lapsByNumber.set(l.lap_number, []);
     lapsByNumber.get(l.lap_number).push(l);
     if (l.lap_number > maxLap) maxLap = l.lap_number;

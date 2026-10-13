@@ -57,13 +57,16 @@ export default function SearchableSelect({
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className={cn('w-full justify-between font-normal', !selected && 'text-muted-foreground', className)}
+           className={cn('w-full justify-between rounded-lg border-white/10 bg-background/70 font-normal shadow-inner transition-colors hover:border-primary/50', !selected && 'text-muted-foreground', className)}
         >
-          <span className="truncate text-left">{selected ? selected.label : placeholder}</span>
+          <span className="flex min-w-0 items-center gap-2 truncate text-left">
+            {selected?.leading}
+            <span className="truncate">{selected ? selected.label : placeholder}</span>
+          </span>
           <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="p-0 w-[var(--radix-popover-trigger-width)] min-w-[240px] max-w-[420px]" align="start">
+       <PopoverContent className="p-0 w-[var(--radix-popover-trigger-width)] min-w-[240px] max-w-[420px] overflow-hidden rounded-xl border-white/10 bg-card shadow-2xl" align="start">
         <Command shouldFilter={false}>
           <CommandInput placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>
@@ -74,9 +77,10 @@ export default function SearchableSelect({
                   key={item.value}
                   value={String(item.value)}
                   onSelect={() => { onValueChange(item.value); setOpen(false); setQuery(''); }}
-                  className="gap-2"
+                   className="gap-2 border-l-2 border-transparent py-3 data-[selected=true]:border-primary data-[selected=true]:bg-primary/10"
                 >
                   <Check className={cn('h-4 w-4 shrink-0', String(item.value) === String(value) ? 'opacity-100 text-primary' : 'opacity-0')} />
+                  {item.leading}
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="truncate">{item.label}</span>
                     {item.sublabel && <span className="text-xs text-muted-foreground truncate">{item.sublabel}</span>}

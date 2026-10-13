@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { speedTrapRanking, driverLabel } from '@/lib/f1utils';
+import { speedTrapRanking, driverLabel, driverTeamColor } from '@/lib/f1utils';
 
 // Top speed-trap readings across the session, from lightweight lap data.
 export default function SpeedTrapRanking({ laps, driverMap }) {
@@ -23,7 +23,7 @@ export default function SpeedTrapRanking({ laps, driverMap }) {
             return (
               <tr key={`${l.driver_number}-${l.lap_number}`} className="border-b border-border/50">
                 <td className="py-2 pr-3 text-muted-foreground">{i + 1}</td>
-                <td className="py-2 pr-3 font-medium" style={{ color: d ? `#${d.team_colour}` : undefined }}>{driverLabel(d) || `#${l.driver_number}`}</td>
+                <td className="py-2 pr-3 font-medium" style={{ color: d ? driverTeamColor(d) : undefined }}>{driverLabel(d) || `#${l.driver_number}`}</td>
                 <td className="py-2 pr-3 text-muted-foreground">{d?.team_name || '—'}</td>
                 <td className="py-2 pr-3 text-right font-mono text-primary">{l.st_speed} km/h</td>
                 <td className="py-2 pr-3 text-right font-mono text-muted-foreground">{l.lap_number}</td>

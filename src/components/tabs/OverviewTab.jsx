@@ -1,21 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot } from 'recharts';
 import { useSelection } from '@/context/SelectionContext';
-import { useLaps, useDrivers, useStints, usePit, useWeather } from '@/hooks/useOpenF1';
+import { useLaps, useDrivers, useStints, usePit, useWeather, useSessionResults } from '@/hooks/useOpenF1';
 import { useSessions } from '@/hooks/useOpenF1';
-import { formatLapTime, formatSeconds, driverLabel, compoundColor, mean } from '@/lib/f1utils';
-import { usePosition, useRaceControl } from '@/hooks/useOpenF1';
+import { formatLapTime, formatSeconds, driverLabel, driverTeamColor, compoundColor, mean, qualifyingFlyingLaps } from '@/lib/f1utils';
+import { useIntervals, usePosition, useRaceControl } from '@/hooks/useOpenF1';
 import RaceSummaryStats from '@/components/race/RaceSummaryStats';
 import PositionProgression from '@/components/race/PositionProgression';
 import SpeedTrapRanking from '@/components/race/SpeedTrapRanking';
 import RaceControlEvents from '@/components/race/RaceControlEvents';
 import CircuitHero from '@/components/race/CircuitHero';
-import { Skeleton } from '@/components/ui/skeleton';
+import FinalResults from '@/components/race/FinalResults';
+import Definition from '@/components/Definition';
 
 function Card({ title, children, className = '' }) {
   return (
-    <div className={`bg-card border border-border rounded-lg p-4 ${className}`}>
-      {title && <h3 className="text-sm font-semibold mb-3 text-foreground">{title}</h3>}
+    <div className={`bg-card/90 border border-white/[0.08] rounded-xl p-4 shadow-lg shadow-black/10 ${className}`}>
+      {title && <h3 className="text-sm font-semibold mb-4 text-foreground tracking-tight">{title}</h3>}
       {children}
     </div>
   );
@@ -25,24 +26,75 @@ function EmptyState({ msg }) {
   return <div className="text-center text-muted-foreground py-16 text-sm">{msg}</div>;
 }
 
+function QueryState({ query, emptyMessage = 'No data available.' }) {
+  if (query.isLoading) return <div className="text-center text-muted-foreground py-8 text-sm">Loading...</div>;
+  if (query.isError) {
+    const restricted = query.error?.code === 'live_session_restricted';
+    return <div className="text-center text-muted-foreground py-8 text-sm">{restricted ? 'OpenF1 has temporarily restricted unauthenticated access while a live session is active.' : 'Data is temporarily unavailable.'}</div>;
+  }
+  if (!query.data?.length) return <EmptyState msg={emptyMessage} />;
+  return null;
+}
+
 export default function OverviewTab() {
-  const { year, sessionKey, driverNumber } = useSelection();
-  const [loadSecondary, setLoadSecondary] = useState(false);
+  const { year, meetingKey, sessionKey, driverNumber } = useSelection();
   const sessions = useSessions(year);
   const laps = useLaps(sessionKey);
-  const drivers = useDrivers(sessionKey);
-  const stints = useStints(sessionKey, loadSecondary);
-  const pit = usePit(sessionKey, loadSecondary);
-  const weather = useWeather(sessionKey, loadSecondary);
-  const positions = usePosition(sessionKey, loadSecondary);
-  const raceControl = useRaceControl(sessionKey, loadSecondary);
-
-  useEffect(() => setLoadSecondary(false), [sessionKey]);
+  const drivers = useDrivers(sessionKey, meetingKey);
 
   const session = useMemo(
-    () => (sessions.data || []).find((s) => s.session_key === sessionKey),
-    [sessions.data, sessionKey]
+    () => (sessions.data || []).find((s) => (
+      Number(s.session_key) === Number(sessionKey)
+      && (meetingKey == null || Number(s.meeting_key) === Number(meetingKey))
+    )),
+    [sessions.data, meetingKey, sessionKey]
   );
+  const stints = useStints(sessionKey);
+  const pit = usePit(sessionKey);
+  const weather = useWeather(sessionKey);
+  const positions = usePosition(sessionKey);
+  const raceControl = useRaceControl(sessionKey);
+  const intervals = useIntervals(sessionKey, session?.session_type === 'Race' || session?.session_name === 'Race' || session?.session_type === 'Sprint' || session?.session_name === 'Sprint');
+  const isRaceSession = session?.session_type === 'Race' || session?.session_name === 'Race';
+  const isPracticeSession = session?.session_type === 'Practice' || session?.session_name?.startsWith('Practice');
+  const isSprintQualifyingSession = session?.session_type === 'Sprint Qualifying' || session?.session_name === 'Sprint Qualifying';
+  const isQualifyingSession = session?.session_type === 'Qualifying' || session?.session_name === 'Qualifying' || isSprintQualifyingSession;
+  const isSprintSession = session?.session_type === 'Sprint' || session?.session_name === 'Sprint';
+  const isRaceFormatSession = isRaceSession || isSprintSession;
+  const sessionResults = useSessionResults(sessionKey, meetingKey, session, sessions.data, year, session == null || isRaceFormatSession);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !sessionKey) return;
+    console.info('[F1 Engineering Lab] Selection trace', {
+      year,
+      GP: session?.meeting_official_name || session?.meeting_name || session?.country_name,
+      selectedMeetingKey: meetingKey != null ? Number(meetingKey) : null,
+      selectedSessionKey: Number(sessionKey),
+      resolvedSession: session ? {
+        session_key: Number(session.session_key),
+        meeting_key: Number(session.meeting_key),
+        session_name: session.session_name,
+        session_type: session.session_type,
+      } : null,
+    });
+  }, [meetingKey, session, sessionKey, year]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !sessionKey) return;
+    const statuses = {
+      sessions: sessions.status,
+      laps: laps.status,
+      drivers: drivers.status,
+      sessionResult: sessionResults.status,
+    };
+    if (Object.values(statuses).some((status) => status === 'error' || status === 'pending')) {
+      console.info('[Session]', {
+        selected_meeting_key: meetingKey != null ? Number(meetingKey) : null,
+        selected_session_key: Number(sessionKey),
+        query_status: statuses,
+      });
+    }
+  }, [drivers.status, laps.status, meetingKey, sessionKey, sessionResults.status, sessions.status]);
 
   const driverMap = useMemo(() => {
     const m = new Map();
@@ -52,7 +104,23 @@ export default function OverviewTab() {
 
   // Fastest lap per driver, sorted.
   const leaderboard = useMemo(() => {
-    const list = laps.data || [];
+    if (isPracticeSession) {
+      const fastestByDriver = new Map();
+      for (const lap of laps.data || []) {
+        if (lap.lap_duration == null) continue;
+        const current = fastestByDriver.get(lap.driver_number);
+        if (!current || lap.lap_duration < current.lap_duration) fastestByDriver.set(lap.driver_number, lap);
+      }
+      return (drivers.data || [])
+        .map((driver) => fastestByDriver.get(driver.driver_number) || { driver_number: driver.driver_number })
+        .sort((a, b) => {
+          if (a.lap_duration == null) return 1;
+          if (b.lap_duration == null) return -1;
+          return a.lap_duration - b.lap_duration;
+        });
+    }
+
+    const list = isQualifyingSession ? qualifyingFlyingLaps(laps.data) : (laps.data || []);
     const byDriver = new Map();
     for (const l of list) {
       const cur = byDriver.get(l.driver_number);
@@ -63,9 +131,9 @@ export default function OverviewTab() {
     const arr = [...byDriver.values()].filter((l) => l.lap_duration != null);
     arr.sort((a, b) => a.lap_duration - b.lap_duration);
     return arr;
-  }, [laps.data]);
+  }, [drivers.data, isPracticeSession, isQualifyingSession, laps.data]);
 
-  const fastest = leaderboard[0];
+  const fastest = leaderboard.find((lap) => lap.lap_duration != null);
 
   const driverLaps = useMemo(() => {
     const list = (laps.data || []).filter((l) => l.driver_number === driverNumber && l.lap_duration != null);
@@ -85,8 +153,6 @@ export default function OverviewTab() {
 
   if (!sessionKey) return <EmptyState msg="Select a season, Grand Prix and session to load the session overview." />;
 
-  const loading = laps.isLoading || drivers.isLoading;
-
   return (
     <div className="space-y-4">
       <CircuitHero session={session} />
@@ -105,29 +171,19 @@ export default function OverviewTab() {
         )}
       </div>
 
-      <RaceSummaryStats laps={laps.data} />
+      <RaceSummaryStats laps={laps.data} isQualifying={isQualifyingSession} />
 
-      {!loadSecondary && !loading && (
-        <Card>
-          <button
-            type="button"
-            onClick={() => setLoadSecondary(true)}
-            className="text-sm text-primary hover:underline"
-          >
-            Load tyre strategy, pit stops, weather and race events
-          </button>
-        </Card>
-      )}
+      {(isRaceSession || isQualifyingSession || isSprintSession) ? (
+         <Card><FinalResults session={session} laps={laps.data} drivers={drivers.data} driversQuery={drivers} positions={positions.data} intervals={intervals.data} positionsQuery={positions} intervalsQuery={intervals} sessionResults={sessionResults} /></Card>
+      ) : null}
 
-      {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Skeleton className="h-64 w-full" /><Skeleton className="h-64 w-full" />
-        </div>
-      ) : (
-        <>
-          {/* Fastest lap leaderboard */}
-          <Card title="Fastest Lap Leaderboard">
-            <div className="overflow-x-auto">
+      <>
+          {/* Fastest lap leaderboard remains for non-classification sessions. */}
+          {!isRaceSession && <Card title="Fastest Lap Leaderboard">
+            {isPracticeSession && (drivers.isLoading || laps.isLoading) ? <div className="text-center text-muted-foreground py-8 text-sm">Loading practice data...</div> : null}
+            {isPracticeSession && !drivers.isLoading && !laps.isLoading && (drivers.isError || laps.isError) ? <div className="text-center text-muted-foreground py-8 text-sm">Practice data is temporarily unavailable.</div> : null}
+            {isPracticeSession && !drivers.isLoading && !laps.isLoading && !drivers.isError && !laps.isError && !drivers.data?.length ? <div className="text-center text-muted-foreground py-8 text-sm">No Practice driver data available.</div> : null}
+            {(!isPracticeSession || (!drivers.isLoading && !laps.isLoading && !drivers.isError && !laps.isError && drivers.data?.length > 0)) && <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-muted-foreground border-b border-border">
@@ -147,7 +203,7 @@ export default function OverviewTab() {
                     return (
                       <tr key={l.driver_number} className="border-b border-border/50 hover:bg-accent/30">
                         <td className="py-2 pr-3 text-muted-foreground">{i + 1}</td>
-                        <td className="py-2 pr-3 font-medium" style={{ color: d ? `#${d.team_colour}` : undefined }}>
+                         <td className="py-2 pr-3 font-medium" style={{ color: d ? driverTeamColor(d) : undefined }}>
                           {driverLabel(d) || `#${l.driver_number}`}
                         </td>
                         <td className="py-2 pr-3 text-muted-foreground">{d?.team_name || '—'}</td>
@@ -161,12 +217,12 @@ export default function OverviewTab() {
                   })}
                 </tbody>
               </table>
-            </div>
-          </Card>
+            </div>}
+          </Card>}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {(isRaceFormatSession || isPracticeSession) && <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Lap time progression for selected driver */}
-            <Card title={driverNumber != null ? `Lap Time Progression — ${driverLabel(driverMap.get(driverNumber))}` : 'Lap Time Progression'}>
+            {isRaceFormatSession && <Card title={driverNumber != null ? `Lap Time Progression — ${driverLabel(driverMap.get(driverNumber))}` : 'Lap Time Progression'}>
               {driverLaps.length ? (
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={driverLaps} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
@@ -187,25 +243,29 @@ export default function OverviewTab() {
               ) : (
                 <EmptyState msg={driverNumber == null ? 'Select a driver to view lap progression.' : 'No lap data for this driver.'} />
               )}
-            </Card>
+            </Card>}
 
             {/* Tyre strategy */}
-            {loadSecondary && <Card title="Tyre Strategy">
-              <TyreStrategy stints={stints.data} driverMap={driverMap} />
-            </Card>}
-          </div>
+             { (isRaceSession || isSprintSession || isPracticeSession) && <Card title={<><span>Tyre Strategy</span><Definition term="Stint" /></>}>
+               <QueryState query={stints} emptyMessage="No data available." />
+               {!stints.isLoading && !stints.isError && stints.data?.length ? <TyreStrategy stints={stints.data} driverMap={driverMap} /> : null}
+             </Card>}
+          </div>}
 
           {/* Pit stops */}
-          {loadSecondary && <Card title="Pit Stops">
-            <PitSummary pit={pit.data} driverMap={driverMap} />
-          </Card>}
+           {(isRaceSession || isSprintSession) && <Card title={<><span>Pit Stops</span><Definition term="Pit Stop" /></>}>
+             <QueryState query={pit} emptyMessage="No data available." />
+             {!pit.isLoading && !pit.isError && pit.data?.length ? <PitSummary pit={pit.data} driverMap={driverMap} /> : null}
+           </Card>}
 
-          {/* Position progression */}
-          {loadSecondary && <Card title="Position Progression">
-            <PositionProgression positions={positions.data} laps={laps.data} driverMap={driverMap} />
-          </Card>}
+           {/* Position progression */}
+            {isRaceFormatSession && <Card title="Position Progression">
+             {positions.isLoading ? <div className="text-center text-muted-foreground py-8 text-sm">Loading position data...</div> : null}
+             {positions.isError ? <div className="text-center text-muted-foreground py-8 text-sm">Position progression data is temporarily unavailable.</div> : null}
+             {!positions.isLoading && !positions.isError ? <PositionProgression positions={positions.data} laps={laps.data} driverMap={driverMap} /> : null}
+            </Card>}
 
-          {loadSecondary && <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+           {isRaceSession && <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Speed trap ranking */}
             <Card title="Speed Trap Ranking">
               <SpeedTrapRanking laps={laps.data} driverMap={driverMap} />
@@ -214,9 +274,8 @@ export default function OverviewTab() {
             <Card title="Race Control Events">
               <RaceControlEvents raceControl={raceControl.data} driverMap={driverMap} />
             </Card>
-          </div>}
-        </>
-      )}
+           </div>}
+      </>
     </div>
   );
 }
@@ -239,20 +298,20 @@ function TyreStrategy({ stints, driverMap }) {
         const ss = byDriver.get(dn).sort((a, b) => a.stint_number - b.stint_number);
         return (
           <div key={dn} className="flex items-center gap-2">
-            <div className="w-14 text-xs font-medium truncate" style={{ color: d ? `#${d.team_colour}` : undefined }}>
+             <div className="w-14 text-xs font-medium truncate" style={{ color: d ? driverTeamColor(d) : undefined }}>
               {driverLabel(d) || `#${dn}`}
             </div>
-            <div className="flex-1 flex gap-px h-5 bg-background rounded overflow-hidden">
-              {ss.map((s) => {
+              <div className="flex-1 flex gap-1 h-7 bg-background/80 rounded-md overflow-hidden p-1">
+               {ss.map((s) => {
                 const w = ((s.lap_end - s.lap_start + 1) / maxLap) * 100;
                 return (
                   <div
                     key={s.stint_number}
                     title={`${s.compound} · laps ${s.lap_start}–${s.lap_end}`}
                     style={{ width: `${w}%`, background: compoundColor(s.compound) }}
-                    className="h-full min-w-[2px] flex items-center justify-center text-[9px] font-bold text-black/60"
+                    className="h-full min-w-[5px] rounded-sm flex items-center justify-center text-[9px] font-bold text-black/70 shadow-inner"
                   >
-                    {s.compound?.[0] || ''}
+                    <span className="sr-only">{s.compound || 'Unknown'} tyre</span>
                   </div>
                 );
               })}
@@ -260,6 +319,9 @@ function TyreStrategy({ stints, driverMap }) {
           </div>
         );
       })}
+      <div className="mt-3 flex flex-wrap gap-3 border-t border-border/60 pt-3 text-[10px] uppercase tracking-wider text-muted-foreground">
+        {['Soft', 'Medium', 'Hard'].map((compound) => <span key={compound} className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full border border-black/20" style={{ background: compoundColor(compound) }} />{compound}</span>)}
+      </div>
     </div>
   );
 }
@@ -291,9 +353,9 @@ function PitSummary({ pit, driverMap }) {
             const total = stops.reduce((a, s) => a + (s.pit_duration || 0), 0);
             return (
               <tr key={dn} className="border-b border-border/50">
-                <td className="py-2 pr-4 font-medium" style={{ color: d ? `#${d.team_colour}` : undefined }}>{driverLabel(d) || `#${dn}`}</td>
+                <td className="py-2 pr-4 font-medium" style={{ color: d ? driverTeamColor(d) : undefined }}>{driverLabel(d) || `#${dn}`}</td>
                 <td className="py-2 pr-4">{stops.length}</td>
-                <td className="py-2 pr-4 font-mono">{total.toFixed(3)}s</td>
+                <td className="py-2 pr-4 font-mono">{formatLapTime(total)}</td>
                 <td className="py-2 pr-4 font-mono text-muted-foreground">{stops.map((s) => s.lap_number).join(', ')}</td>
               </tr>
             );

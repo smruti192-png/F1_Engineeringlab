@@ -45,7 +45,7 @@ export default function About() {
       </div>
 
       <div className="mt-10">
-        <Link to="/dashboard" className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-5 py-2.5 rounded-lg transition-colors text-sm">
+          <Link to="/dashboard" className="inline-flex items-center gap-2 bg-primary hover:bg-[hsl(var(--primary-hover))] text-primary-foreground font-semibold px-5 py-2.5 rounded-lg transition-colors text-sm">
           Open Dashboard <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

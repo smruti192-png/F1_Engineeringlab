@@ -5,7 +5,7 @@ const FLAG_COLORS = {
   RED: 'text-red-400',
   YELLOW: 'text-yellow-400',
   'DOUBLE YELLOW': 'text-yellow-400',
-  GREEN: 'text-primary',
+  GREEN: 'text-green-400',
   CHEQUERED: 'text-muted-foreground',
   BLUE: 'text-blue-400',
 };
